@@ -128,6 +128,7 @@ button.dng{background:transparent;color:var(--ac);border-color:var(--ac)}
 .hb{display:flex;gap:6px}.chip-btn.pri{background:var(--ac);color:var(--onac);border-color:var(--ac)}#dock{bottom:auto;top:calc(var(--hh,64px) + 4px)}#timer{box-shadow:var(--shadow)}
 .lr{display:flex;justify-content:space-between;align-items:center;min-height:28px}.lr label{margin:0}.ib{min-height:28px;min-width:44px;padding:0;border-radius:14px;font-size:1rem;line-height:1;background:transparent;border:1px solid var(--line);color:var(--ac)}.rn{margin:-2px 0 6px 52px;font-size:.85rem}
 .xnote{background:var(--tipbg);border:1px solid var(--tipline);color:var(--tiptx);border-radius:12px;padding:8px 10px;margin:6px 0;font-size:.9rem;overflow-wrap:anywhere}.wnb{width:100%;min-height:44px;margin:4px 0 8px;font-size:.9rem}.tools button{font-size:.75rem!important}.pb textarea{width:100%;font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;padding:10px;resize:vertical}.pb .btns{margin-top:10px}
+.skipb{width:100%;min-height:44px;margin-top:6px;font-size:.9rem;background:transparent;color:var(--mut)}
 </style></head><body>
 <header class="top glass"><div class="ttl"><h1 id="title">Training</h1><div class="sub" id="sub"></div></div><div class="hb"><button id="short" class="chip-btn" aria-pressed="false">Kurz</button><button id="fin" class="chip-btn pri" type="button">Fertig</button></div></header>
 <main>
@@ -337,7 +338,7 @@ function setsOf(e,ei,P,tgt){const a=[];if(e.cal&&!e1(e))a.push({k:"T_"+ei,label:
  for(let s=0;s<P.sets;s++)sides.forEach(sd=>a.push({k:ei+"_"+s+"_"+sd,label:(s+1)+(e.uni?sd[0]:""),test:false,pre:tgt,reps:P.reps}));return a}
 function exCtx(o){const{e,ei}=o,P=adjP(e,planFor(e,WK)),k=e1(e),pw=pres(e,P),unit=e.uni?" pro Seite":"";let ll=null;if(!e.cal&&P.reps==null)ll=lastLoad(e);
  const tgt=pw!=null?pw:ll;return{e,ei,P,k,pw,tgt,repTxt:P.reps!=null?P.reps+unit:e.r,sets:setsOf(e,ei,P,tgt)}}
-const isDone=s=>!!(state[s.k]&&state[s.k].done);
+const isDone=s=>!!(state[s.k]&&(state[s.k].done||state[s.k].skip));
 function focusFirst(){const vis=visible(PLAN[day]);cx=0;cs=0;for(let i=0;i<vis.length;i++){const f=exCtx(vis[i]).sets.findIndex(s=>!isDone(s));if(f>=0){cx=i;cs=f;return}}}
 function advance(vis){const C=exCtx(vis[cx]);let n=C.sets.findIndex((s,i)=>i>cs&&!isDone(s));if(n<0)n=C.sets.findIndex(s=>!isDone(s));
  if(n>=0){cs=n;return}
@@ -353,13 +354,14 @@ function renderHeute(){const d=PLAN[day];renderChips();
  const hasW=C.tgt!=null||(e.cal&&C.k),bar=LIBM.get(e.n);
  const nt0=(J("xn","{}")[e.n]||"").trim();const tools=[`<button type="button" data-t="tech">Technik</button>`,hasW||e.cal?`<button type="button" data-t="warm">Aufwärmen</button>`:"",bar&&bar[8]?`<button type="button" data-t="plate">Scheiben</button>`:"",e.cal?`<button type="button" data-t="hist">Verlauf</button>`:"",`<button type="button" data-t="note">Notiz${nt0?" ●":""}</button>`].filter(Boolean);
  const rows=C.sets.map((s,i)=>{const v=state[s.k]||{},w=v.w!=null&&v.w!==""?v.w:(s.pre!=null?s.pre:"");
-  return `<button type="button" class="srow${i===cs?" cur":""}${v.done?" done":""}" data-s="${i}" aria-current="${i===cs}" aria-label="Satz ${s.label}${v.done?", erledigt":""}"><span class="no">${s.test?"Test":s.label}</span><span>${w!==""?fN(w)+" kg"+(num(w)<0?" Hilfe":""):"– kg"} × ${v.r||s.reps||"–"}</span><span class="sr">${v.rpe?"RPE "+v.rpe:""}</span><span class="sk">${v.done?"✓":""}</span></button>`}).join("");
- const simple=/Min/.test(e.r)&&!e.cal,v=state[sd.k]||{},w0=v.w!=null?v.w:(sd.pre!=null?sd.pre:""),r0=v.r!=null?v.r:(sd.reps!=null?sd.reps:"");
+  return `<button type="button" class="srow${i===cs?" cur":""}${v.done||v.skip?" done":""}" data-s="${i}" aria-current="${i===cs}" aria-label="Satz ${s.label}${v.done?", erledigt":v.skip?", übersprungen":""}"><span class="no">${s.test?"Test":s.label}</span><span>${v.skip?"übersprungen":(w!==""?fN(w)+" kg"+(num(w)<0?" Hilfe":""):"– kg")+" × "+(v.r||s.reps||"–")}</span><span class="sr">${v.rpe&&!v.skip?"RPE "+v.rpe:""}</span><span class="sk">${v.done?"✓":v.skip?"↷":""}</span></button>`}).join("");
+ const simple=/Min/.test(e.r)&&!e.cal,v=state[sd.k]||{},skipBtn=sd.test?"":`<button type="button" id="ed-skip" class="skipb">${v.skip?"Überspringen aufheben":"Satz überspringen"}</button>`,w0=v.w!=null?v.w:(sd.pre!=null?sd.pre:""),r0=v.r!=null?v.r:(sd.reps!=null?sd.reps:"");
  const tip=e.cal&&!C.k?`<div class="tip">Findung: Steigere in 3–4 Aufwärmsätzen. Dann ein harter Satz mit 3–5 Wdh, 1–2 Wdh vor dem Versagen, und RPE eintragen (8 oder 9). Daraus berechnet die App dein Arbeitsgewicht.${e.bw?" Trage das Zusatzgewicht ein. Das Körpergewicht kommt aus Mehr.":""}</div>`:"";
  const fld=(id,lab,val,ph,st,mx,mn=0,ex="")=>`<div class="fld"><div class="lr"><label for="${id}">${lab}</label>${id==="ed-q"?'<button type="button" class="ib" id="rpe-i" aria-label="RPE erklären">ⓘ</button>':ex}</div><div class="stp"><button type="button" data-d="${-st}" data-min="${mn}" data-max="${mx}" aria-label="${lab} minus ${fN(st)}">−</button><input id="${id}" inputmode="decimal" placeholder="${ph}" value="${esc(val)}"><button type="button" data-d="${st}" data-min="${mn}" data-max="${mx}" aria-label="${lab} plus ${fN(st)}">+</button></div></div>`;
- const ed=simple?`<div class="ed"><button type="button" id="ed-ok" class="pri big">${v.done?"Rückgängig":"Erledigt ✓"}</button></div>`:
-  `<div class="ed"><div class="edh">${sd.test?"Testsatz":"Satz "+sd.label}</div><div class="edg">${fld("ed-w",e.bw?"Zusatz (+) / Hilfe (−) in kg":"Gewicht (kg)",w0,"kg",2.5,999,e.bw?-200:0,e.bw?'<button type="button" class="ib" id="sg" aria-label="Vorzeichen wechseln: Zusatzgewicht oder Unterstützung">±</button>':"")}<div class="edg2">${fld("ed-r",C.P.reps==null?"Wdh / Zeit":"Wdh",r0,sd.test?"3-5":(C.P.reps??"Wdh"),1,999)}${fld("ed-q","RPE",v.rpe??"",sd.test?"8":(C.P.rpe??"RPE"),.5,10)}</div></div><button type="button" id="ed-ok" class="pri big">${v.done?"Rückgängig":(sd.test?"Testsatz fertig":"Satz fertig ✓")}</button></div>`;
+ const ed=simple?`<div class="ed"><button type="button" id="ed-ok" class="pri big">${v.done?"Rückgängig":"Erledigt ✓"}</button>${skipBtn}</div>`:
+  `<div class="ed"><div class="edh">${sd.test?"Testsatz":"Satz "+sd.label}</div><div class="edg">${fld("ed-w",e.bw?"Zusatz (+) / Hilfe (−) in kg":"Gewicht (kg)",w0,"kg",2.5,999,e.bw?-200:0,e.bw?'<button type="button" class="ib" id="sg" aria-label="Vorzeichen wechseln: Zusatzgewicht oder Unterstützung">±</button>':"")}<div class="edg2">${fld("ed-r",C.P.reps==null?"Wdh / Zeit":"Wdh",r0,sd.test?"3-5":(C.P.reps??"Wdh"),1,999)}${fld("ed-q","RPE",v.rpe??"",sd.test?"8":(C.P.rpe??"RPE"),.5,10)}</div></div><button type="button" id="ed-ok" class="pri big">${v.done?"Rückgängig":(sd.test?"Testsatz fertig":"Satz fertig ✓")}</button>${skipBtn}</div>`;
  L.innerHTML=`<nav class="exstrip" aria-label="Übungen">${strip}</nav><div class="exh"><button type="button" id="px" aria-label="Vorherige Übung"${cx===0?" disabled":""}>‹</button><div><h2>${esc(e.n)}</h2><div class="meta"><span>${esc(sum)}</span></div></div><button type="button" id="nx" aria-label="Nächste Übung"${cx===vis.length-1?" disabled":""}>›</button></div>${nt0?`<div class="xnote" role="note"><b>Notiz:</b> ${esc(nt0)}</div>`:""}${tip}<div class="tools">${tools.join("")}</div><div class="slist">${rows}</div>${ed}<button type="button" id="wn" class="wnb">Workout-Notiz${state._wn?" ●":""}</button>${vis.every(o=>exCtx(o).sets.every(isDone))?'<button type="button" id="fin2" class="pri big">Workout abschließen</button>':""}`;
+ const sk=$("#ed-skip");if(sk)sk.onclick=()=>{haptic("selection",sk);const s0=state[sd.k]||{};if(s0.skip){state[sd.k]={...s0,skip:false}}else{state[sd.k]={...s0,skip:true,done:false};if(!t0){t0=Date.now();state._t0=t0}}save();if(state[sd.k].skip){advance(vis);toast("Satz übersprungen",null,{label:"Rückgängig",fn:()=>{state[sd.k]={...state[sd.k],skip:false};cx=vis.findIndex(o=>o.ei===C.ei);cs=C.sets.indexOf(sd);save();refresh()}})}refresh()};
  const f2=$("#fin2");if(f2)f2.onclick=finish;$("#wn").onclick=()=>{haptic("selection");wnPanel()};
  L.querySelectorAll(".exstrip button").forEach(b=>b.onclick=()=>{haptic("selection",b);cx=+b.dataset.i;cs=Math.max(0,exCtx(vis[cx]).sets.findIndex(s=>!isDone(s)));refresh()});
  $("#px").onclick=()=>{cx--;cs=0;haptic("selection");refresh()};$("#nx").onclick=()=>{cx++;cs=0;haptic("selection");refresh()};
@@ -371,7 +373,7 @@ function renderHeute(){const d=PLAN[day];renderChips();
   L.querySelectorAll(".stp button").forEach(b=>b.onclick=()=>{const i=b.parentElement.querySelector("input"),c=num(i.value)??num(i.placeholder)??0,mx=+b.dataset.max;i.value=fN(Math.min(mx,Math.max(+b.dataset.min,Math.round((c+ +b.dataset.d)*10)/10))).replace(",",".");upd();haptic("selection",b)})}
  ok.onclick=async()=>{wake();upd();const dn=!state[sd.k].done;
   if(dn&&sd.test){if(!(await doTest(e,state[sd.k]))){haptic("error",ok);return}}
-  haptic("impact",ok);state[sd.k].done=dn;if(!t0){t0=Date.now();state._t0=t0}save();
+  haptic("impact",ok);state[sd.k].done=dn;if(dn)state[sd.k].skip=false;if(!t0){t0=Date.now();state._t0=t0}save();
   if(dn&&sd.test){cs=0;refresh();return}
   if(dn&&e.p)startTimer(e.p);if(dn)advance(vis);refresh()}}
 async function doTest(e,v){const w=num(v.w),reps=parseInt(v.r),rpe=num(v.rpe)??8;
@@ -532,9 +534,9 @@ $("#skip").onclick=()=>{clearInterval(tick);clearTimeout(hideT);$("#timer").hidd
 let wl=null;async function wake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null})}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")wake()});
 /* Workout bauen und abschließen */
-function build(){const d=PLAN[day],sets=[];let vol=0;const log=[],hx=[],notes={},xn=J("xn","{}"),last=J("last","{}");
+function build(){const d=PLAN[day],sets=[];let vol=0,skippedN=0;const log=[],hx=[],notes={},xn=J("xn","{}"),last=J("last","{}");
  visible(d).forEach(({e,ei})=>{const P=adjP(e,planFor(e,WK)),sides=e.uni?["Links","Rechts"]:["Beide"],mine=[];
-  const push=(k,s,sd,test)=>{const v=state[k];if(v&&v.done){const w=num(v.w)||0,r=parseInt(v.r)||0,rpe=num(v.rpe);
+  const push=(k,s,sd,test)=>{const v=state[k];if(v&&v.skip&&!test)skippedN++;if(v&&v.done){const w=num(v.w)||0,r=parseInt(v.r)||0,rpe=num(v.rpe);
    if(!test){vol+=Math.max(0,w)*r;mine.push({w,r,rpe})}
    sets.push({exerciseId:e.id,exercise:e.n,setNo:s,side:sd,weight:v.w===""||v.w==null?null:w,assisted:!!(e.bw&&w<0),reps:r||null,rpe:rpe,test:!!test})}};
   push("T_"+ei,0,"Beide",true);
@@ -546,7 +548,7 @@ function build(){const d=PLAN[day],sets=[];let vol=0;const log=[],hx=[],notes={}
   if(mine.length&&!e.cal&&P.reps==null){const top=topReps(e),w=Math.max(...mine.map(x=>x.w));
    last[e.n]={w:RM&&RM.wf<1?(J("last","{}")[e.n]||{w}).w:w,allTop:!RM&&mine.length>=P.sets&&mine.every(x=>x.r>=top&&(x.rpe==null||x.rpe<=8))}}});
  const now=new Date();
- return{id:"w_"+now.getTime(),workout:{name:day+" – "+d.t+" – "+todayISO(),date:todayISO(),weekday:day,block:WK.block,week:WK.w,deload:WK.deload,reentry:RM?RM.txt:null,short:isShort(),durationMin:t0?Math.round((Date.now()-t0)/60000):null,volumeKg:Math.round(vol),note:state._wn||null,exerciseNotes:Object.keys(notes).length?notes:null},sets,_log:log,_last:last,_hx:hx}}
+ return{id:"w_"+now.getTime(),workout:{name:day+" – "+d.t+" – "+todayISO(),date:todayISO(),weekday:day,block:WK.block,week:WK.w,deload:WK.deload,reentry:RM?RM.txt:null,short:isShort(),durationMin:t0?Math.round((Date.now()-t0)/60000):null,volumeKg:Math.round(vol),skippedSets:skippedN,note:state._wn||null,exerciseNotes:Object.keys(notes).length?notes:null},sets,_log:log,_last:last,_hx:hx}}
 async function finish(){const p=build();if(!p.sets.length){haptic("error",$("#fab"));toast("Noch keine Sätze abgehakt.","err");return}
  const lg=J("log","[]");lg.push(...p._log);LS.log=JSON.stringify(lg);LS.last=JSON.stringify(p._last);const hh=J("hx","[]");hh.push(...p._hx);LS.hx=JSON.stringify(hh);delete p._hx;delete p._log;delete p._last;
  const t=todayISO(),dd=J("doneDays","[]");if(["Dienstag","Mittwoch","Freitag","Samstag"].includes(day)&&!dd.includes(t)){dd.push(t);LS.doneDays=JSON.stringify(dd)}
