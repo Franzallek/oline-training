@@ -167,7 +167,7 @@ function planFor(e,wk){const dl=wk.deload,M=MAIN[wk.block],half=n=>dl?Math.ceil(
  if(e.type==="main")return{sets:half(M.sets),reps:dl?M.dl.reps:M.reps[wk.wi],rpe:M.rpe[wk.wi],pct:dl?M.dl.pct:null,log:!dl};
  if(e.type==="acc"){const rep=(dl?M.dl.reps:M.reps[wk.wi])+3;return{sets:half(3),reps:rep,rpe:Math.min(M.rpe[wk.wi],8),pct:dl?M.dl.pct-.05:null,log:!dl}}
  return{sets:half(e.s),reps:null,log:false}}
-function loadFor(k,p,bw){if(!k||p.reps==null)return null;let l=k*(p.pct??pctOf(p.reps,p.rpe));if(bw!=null){l-=bw;if(l<0)l=0}return r25(l)}
+function loadFor(k,p,bw){if(!k||p.reps==null)return null;let l=k*(p.pct??pctOf(p.reps,p.rpe));if(bw!=null)l-=bw;return r25(l)}
 function e1From(load,reps,rpe){return load*(1+(reps+Math.max(0,10-rpe))/30)}
 //ENDCORE
 const LIB=[
@@ -309,7 +309,8 @@ function setReentry(kind){const g=gapDays(),t=todayISO();let r=null;
 async function maybeAsk(){if(sheetOpen||RM||!(gapDays()>7)||LS.askedFor===LS.lastTrain)return;
  const v=await sheet({title:"Willkommen zurück",text:"Seit "+gapDays()+" Tagen kein Training. Woran lag es? Die App passt Gewichte und Sätze für den Einstieg an.",actions:[{label:"Termine oder Stress",kind:"pri",value:"termin"},{label:"Krank",value:"krank"},{label:"Normal weitermachen",value:"normal"}]});
  if(v==="termin"||v==="krank")setReentry(v);else{LS.askedFor=LS.lastTrain;refresh()}}
-function checkBlock(){initPW();advanceWeeks();WK=weekFromAbs(+LS.pw);
+function seedKnown(){if(LS.seedBench!=="1"){const m=E1();m["Bankdrücken"]={kg:110,from:"bekanntes 1RM",date:todayISO()};LS.e1rm=JSON.stringify(m);LS.seedBench="1"}}
+function checkBlock(){seedKnown();initPW();advanceWeeks();WK=weekFromAbs(+LS.pw);
  if(WK.absBlock>+LS.lastAbsBlock){const ch=updateMaxima(4*(WK.absBlock-1)+1,4*WK.absBlock);
   LS.notice="Neuer Block: "+WK.block+" (Woche "+WK.w+"). "+(ch.length?"Maxima angepasst: "+ch.join(", "):"Maxima unverändert.");LS.lastAbsBlock=WK.absBlock}
  RM=reMods()}
@@ -347,26 +348,26 @@ function renderHeute(){const d=PLAN[day];renderChips();
  if(!d.ex.length){L.innerHTML='<div class="empty"><b>Ruhetag</b>Heute nichts tun. Erholung gehört zum Plan.</div>';return}
  const vis=visible(d);cx=Math.min(Math.max(cx,0),vis.length-1);const C=exCtx(vis[cx]),e=C.e;cs=Math.min(Math.max(cs,0),C.sets.length-1);const sd=C.sets[cs];
  const strip=vis.map((o,i)=>{const c=exCtx(o),dn=c.sets.every(isDone);return `<button type="button" class="${dn?"done":""}" data-i="${i}" aria-current="${i===cx}" aria-label="Übung ${i+1}: ${esc(o.e.n)}${dn?", erledigt":""}">${i+1}</button>`}).join("");
- const sum=`${C.P.sets} × ${C.repTxt}${C.P.rpe?" · RPE "+C.P.rpe:""}${C.tgt!=null?" · "+fN(C.tgt)+" kg":""} · Pause ${e.p} s`;
+ const sum=`${C.P.sets} × ${C.repTxt}${C.P.rpe?" · RPE "+C.P.rpe:""}${C.tgt!=null?" · "+fN(C.tgt)+" kg"+(C.tgt<0?" Hilfe":""):""} · Pause ${e.p} s`;
  const hasW=C.tgt!=null||(e.cal&&C.k),bar=LIBM.get(e.n);
  const tools=[`<button type="button" data-t="tech">Technik</button>`,hasW||e.cal?`<button type="button" data-t="warm">Aufwärmen</button>`:"",bar&&bar[8]?`<button type="button" data-t="plate">Scheiben</button>`:"",e.cal?`<button type="button" data-t="hist">Verlauf</button>`:""].filter(Boolean);
  const rows=C.sets.map((s,i)=>{const v=state[s.k]||{},w=v.w!=null&&v.w!==""?v.w:(s.pre!=null?s.pre:"");
-  return `<button type="button" class="srow${i===cs?" cur":""}${v.done?" done":""}" data-s="${i}" aria-current="${i===cs}" aria-label="Satz ${s.label}${v.done?", erledigt":""}"><span class="no">${s.test?"Test":s.label}</span><span>${w!==""?fN(w)+" kg":"– kg"} × ${v.r||s.reps||"–"}</span><span class="sr">${v.rpe?"RPE "+v.rpe:""}</span><span class="sk">${v.done?"✓":""}</span></button>`}).join("");
+  return `<button type="button" class="srow${i===cs?" cur":""}${v.done?" done":""}" data-s="${i}" aria-current="${i===cs}" aria-label="Satz ${s.label}${v.done?", erledigt":""}"><span class="no">${s.test?"Test":s.label}</span><span>${w!==""?fN(w)+" kg"+(num(w)<0?" Hilfe":""):"– kg"} × ${v.r||s.reps||"–"}</span><span class="sr">${v.rpe?"RPE "+v.rpe:""}</span><span class="sk">${v.done?"✓":""}</span></button>`}).join("");
  const simple=/Min/.test(e.r)&&!e.cal,v=state[sd.k]||{},w0=v.w!=null?v.w:(sd.pre!=null?sd.pre:""),r0=v.r!=null?v.r:(sd.reps!=null?sd.reps:"");
  const tip=e.cal&&!C.k?`<div class="tip">Findung: Steigere in 3–4 Aufwärmsätzen. Dann ein harter Satz mit 3–5 Wdh, 1–2 Wdh vor dem Versagen, und RPE eintragen (8 oder 9). Daraus berechnet die App dein Arbeitsgewicht.${e.bw?" Trage das Zusatzgewicht ein. Das Körpergewicht kommt aus Mehr.":""}</div>`:"";
- const fld=(id,lab,val,ph,st,mx)=>`<div class="fld"><div class="lr"><label for="${id}">${lab}</label>${id==="ed-q"?'<button type="button" class="ib" id="rpe-i" aria-label="RPE erklären">ⓘ</button>':""}</div><div class="stp"><button type="button" data-d="${-st}" data-max="${mx}" aria-label="${lab} minus ${fN(st)}">−</button><input id="${id}" inputmode="decimal" placeholder="${ph}" value="${esc(val)}"><button type="button" data-d="${st}" data-max="${mx}" aria-label="${lab} plus ${fN(st)}">+</button></div></div>`;
+ const fld=(id,lab,val,ph,st,mx,mn=0,ex="")=>`<div class="fld"><div class="lr"><label for="${id}">${lab}</label>${id==="ed-q"?'<button type="button" class="ib" id="rpe-i" aria-label="RPE erklären">ⓘ</button>':ex}</div><div class="stp"><button type="button" data-d="${-st}" data-min="${mn}" data-max="${mx}" aria-label="${lab} minus ${fN(st)}">−</button><input id="${id}" inputmode="decimal" placeholder="${ph}" value="${esc(val)}"><button type="button" data-d="${st}" data-min="${mn}" data-max="${mx}" aria-label="${lab} plus ${fN(st)}">+</button></div></div>`;
  const ed=simple?`<div class="ed"><button type="button" id="ed-ok" class="pri big">${v.done?"Rückgängig":"Erledigt ✓"}</button></div>`:
-  `<div class="ed"><div class="edh">${sd.test?"Testsatz":"Satz "+sd.label}</div><div class="edg">${fld("ed-w","Gewicht (kg)",w0,"kg",2.5,999)}<div class="edg2">${fld("ed-r",C.P.reps==null?"Wdh / Zeit":"Wdh",r0,sd.test?"3-5":(C.P.reps??"Wdh"),1,999)}${fld("ed-q","RPE",v.rpe??"",sd.test?"8":(C.P.rpe??"RPE"),.5,10)}</div></div><button type="button" id="ed-ok" class="pri big">${v.done?"Rückgängig":(sd.test?"Testsatz fertig":"Satz fertig ✓")}</button></div>`;
+  `<div class="ed"><div class="edh">${sd.test?"Testsatz":"Satz "+sd.label}</div><div class="edg">${fld("ed-w",e.bw?"Zusatz (+) / Hilfe (−) in kg":"Gewicht (kg)",w0,"kg",2.5,999,e.bw?-200:0,e.bw?'<button type="button" class="ib" id="sg" aria-label="Vorzeichen wechseln: Zusatzgewicht oder Unterstützung">±</button>':"")}<div class="edg2">${fld("ed-r",C.P.reps==null?"Wdh / Zeit":"Wdh",r0,sd.test?"3-5":(C.P.reps??"Wdh"),1,999)}${fld("ed-q","RPE",v.rpe??"",sd.test?"8":(C.P.rpe??"RPE"),.5,10)}</div></div><button type="button" id="ed-ok" class="pri big">${v.done?"Rückgängig":(sd.test?"Testsatz fertig":"Satz fertig ✓")}</button></div>`;
  L.innerHTML=`<nav class="exstrip" aria-label="Übungen">${strip}</nav><div class="exh"><button type="button" id="px" aria-label="Vorherige Übung"${cx===0?" disabled":""}>‹</button><div><h2>${esc(e.n)}</h2><div class="meta"><span>${esc(sum)}</span></div></div><button type="button" id="nx" aria-label="Nächste Übung"${cx===vis.length-1?" disabled":""}>›</button></div>${tip}<div class="tools">${tools.join("")}</div><div class="slist">${rows}</div>${ed}${vis.every(o=>exCtx(o).sets.every(isDone))?'<button type="button" id="fin2" class="pri big">Workout abschließen</button>':""}`;
  const f2=$("#fin2");if(f2)f2.onclick=finish;
  L.querySelectorAll(".exstrip button").forEach(b=>b.onclick=()=>{haptic("selection",b);cx=+b.dataset.i;cs=Math.max(0,exCtx(vis[cx]).sets.findIndex(s=>!isDone(s)));refresh()});
  $("#px").onclick=()=>{cx--;cs=0;haptic("selection");refresh()};$("#nx").onclick=()=>{cx++;cs=0;haptic("selection");refresh()};
  L.querySelectorAll(".srow").forEach(b=>b.onclick=()=>{cs=+b.dataset.s;haptic("selection",b);refresh()});
  L.querySelectorAll(".tools button").forEach(b=>b.onclick=()=>{haptic("selection",b);({tech:()=>libPanel(e.n,C),warm:()=>warmPanel(C,sd),plate:()=>platePanel(C),hist:()=>histPanel(e.n)})[b.dataset.t]()});
- const W=$("#ed-w"),R=$("#ed-r"),Q=$("#ed-q"),ok=$("#ed-ok"),ri=$("#rpe-i");if(ri)ri.onclick=()=>{haptic("selection",ri);rpePanel(C)};
+ const W=$("#ed-w"),R=$("#ed-r"),Q=$("#ed-q"),ok=$("#ed-ok"),ri=$("#rpe-i"),sg=$("#sg");if(sg)sg.onclick=()=>{const c=num(W.value);W.value=c==null||c===0?"-":String(-c);if(c==null||c===0)W.focus();W.dispatchEvent(new Event("input"));haptic("selection",sg)};if(ri)ri.onclick=()=>{haptic("selection",ri);rpePanel(C)};
  const upd=()=>{state[sd.k]={...state[sd.k],w:W?W.value:"",r:R?R.value:"",rpe:Q?Q.value:"",test:sd.test||undefined};save()};
  if(W){[W,R,Q].forEach(i=>{i.oninput=upd;i.onfocus=()=>setTimeout(()=>i.select&&i.select(),0)});
-  L.querySelectorAll(".stp button").forEach(b=>b.onclick=()=>{const i=b.parentElement.querySelector("input"),c=num(i.value)??num(i.placeholder)??0,mx=+b.dataset.max;i.value=fN(Math.min(mx,Math.max(0,Math.round((c+ +b.dataset.d)*10)/10))).replace(",",".");upd();haptic("selection",b)})}
+  L.querySelectorAll(".stp button").forEach(b=>b.onclick=()=>{const i=b.parentElement.querySelector("input"),c=num(i.value)??num(i.placeholder)??0,mx=+b.dataset.max;i.value=fN(Math.min(mx,Math.max(+b.dataset.min,Math.round((c+ +b.dataset.d)*10)/10))).replace(",",".");upd();haptic("selection",b)})}
  ok.onclick=async()=>{wake();upd();const dn=!state[sd.k].done;
   if(dn&&sd.test){if(!(await doTest(e,state[sd.k]))){haptic("error",ok);return}}
   haptic("impact",ok);state[sd.k].done=dn;if(!t0){t0=Date.now();state._t0=t0}save();
@@ -376,6 +377,7 @@ async function doTest(e,v){const w=num(v.w),reps=parseInt(v.r),rpe=num(v.rpe)??8
  if(w==null||!reps||reps<1){toast("Bitte Gewicht und Wiederholungen eintragen.","err");return false}
  if(reps>10&&!(await ask("Schätzung ungenau","Über 10 Wiederholungen ist die 1RM-Schätzung ungenau. Trotzdem verwenden?","Trotzdem verwenden")))return false;
  let load=w;if(e.bw){const b=bwKg();if(b==null){toast("Bitte zuerst das Körpergewicht unter Mehr eintragen.","err");return false}load=w+b}
+ if(load<=0){toast("Gesamtlast (Körpergewicht plus Gewicht) muss über 0 liegen.","err");return false}
  const kg=e1From(load,reps,rpe),m=E1();
  m[e.n]={kg:Math.round(kg*10)/10,from:w+" kg × "+reps+" @RPE "+rpe,date:todayISO()};LS.e1rm=JSON.stringify(m);{const hh=J("hx","[]");hh.push({ex:e.n,date:todayISO(),vol:0,e1:Math.round(kg*10)/10,src:"test"});LS.hx=JSON.stringify(hh)}toast("1RM geschätzt: "+Math.round(kg)+" kg. Arbeitsgewichte sind berechnet.");return true}
 function renderWoche(){const V=$("#v-woche"),mon=monOf(todayISO()),dd=J("doneDays","[]"),n=dd.filter(x=>x>=mon&&x<=addDays(mon,6)).length;
@@ -434,7 +436,7 @@ function platePanel(C){const e=C.e,it=LIBM.get(e.n),bars=J("bars","{}");let bar=
    const r=plates(t,b);O.innerHTML=`<p><b>${esc(platesTxt(t,b))}</b></p>`+(r&&r.out.length?`<div class="pls" aria-hidden="true">${r.out.map(p=>`<span class="pl" style="background:${PCOL[p][0]};color:${PCOL[p][1]};height:${PCOL[p][2]}px">${fN(p)}</span>`).join("")}</div>`:"")};
   T.oninput=calc;B.oninput=calc;calc()})}
 /* Aufwärmen */
-function warmSets(W,bar,bw){const out=[];if(bw){out.push({w:0,r:5,t:"nur Körpergewicht"});if(W>=5)out.push({w:r25(W*.5),r:3,t:"Zusatzgewicht"});return out}
+function warmSets(W,bar,bw){const out=[];if(bw){if(W>=5){out.push({w:0,r:5,t:"nur Körpergewicht"});out.push({w:r25(W*.5),r:3,t:"Zusatzgewicht"})}else out.push({w:r25(Math.min(W,0)-10),r:5,t:"mehr Unterstützung"});return out}
  const b=bar||0;if(b&&W>=b*1.5)out.push({w:b,r:10,t:"leere Stange"});
  const sch=W>=100?[[.4,6],[.6,4],[.75,3],[.9,1]]:W>=50?[[.5,5],[.75,3]]:[[.6,5]];let prev=out.length?out[out.length-1].w:0;
  sch.forEach(([p,r])=>{let w=Math.max(b,r25(W*p));if(w>prev&&w<W-2){out.push({w,r,t:Math.round(p*100)+" %"});prev=w}});return out}
@@ -524,13 +526,13 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 function build(){const d=PLAN[day],sets=[];let vol=0;const log=[],hx=[],last=J("last","{}");
  visible(d).forEach(({e,ei})=>{const P=adjP(e,planFor(e,WK)),sides=e.uni?["Links","Rechts"]:["Beide"],mine=[];
   const push=(k,s,sd,test)=>{const v=state[k];if(v&&v.done){const w=num(v.w)||0,r=parseInt(v.r)||0,rpe=num(v.rpe);
-   if(!test){vol+=w*r;mine.push({w,r,rpe})}
-   sets.push({exerciseId:e.id,exercise:e.n,setNo:s,side:sd,weight:v.w===""||v.w==null?null:w,reps:r||null,rpe:rpe,test:!!test})}};
+   if(!test){vol+=Math.max(0,w)*r;mine.push({w,r,rpe})}
+   sets.push({exerciseId:e.id,exercise:e.n,setNo:s,side:sd,weight:v.w===""||v.w==null?null:w,assisted:!!(e.bw&&w<0),reps:r||null,rpe:rpe,test:!!test})}};
   push("T_"+ei,0,"Beide",true);
   for(let s=0;s<P.sets;s++)sides.forEach(sd=>push(ei+"_"+s+"_"+sd,s+1,sd,false));
   let best=0;if(mine.length&&e.cal&&P.log&&P.rpe!=null){mine.forEach(x=>{if(x.r>0&&x.r<=10){const l=x.w+(e.bw?(bwKg()||0):0),v=e1From(l,x.r,x.rpe??P.rpe);if(v>best)best=v}});
    if(best>0)log.push({ex:e.n,date:todayISO(),pw:WK.abs,e1:Math.round(best*10)/10})}
-  if(mine.length)hx.push({ex:e.n,date:todayISO(),vol:Math.round(mine.reduce((a,x)=>a+x.w*x.r,0)),e1:best>0?Math.round(best*10)/10:null});
+  if(mine.length)hx.push({ex:e.n,date:todayISO(),vol:Math.round(mine.reduce((a,x)=>a+Math.max(0,x.w)*x.r,0)),e1:best>0?Math.round(best*10)/10:null});
   if(mine.length&&!e.cal&&P.reps==null){const top=topReps(e),w=Math.max(...mine.map(x=>x.w));
    last[e.n]={w:RM&&RM.wf<1?(J("last","{}")[e.n]||{w}).w:w,allTop:!RM&&mine.length>=P.sets&&mine.every(x=>x.r>=top&&(x.rpe==null||x.rpe<=8))}}});
  const now=new Date();
