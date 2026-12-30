@@ -436,14 +436,16 @@ function platePanel(C){const e=C.e,it=LIBM.get(e.n),bars=J("bars","{}");let bar=
    const r=plates(t,b);O.innerHTML=`<p><b>${esc(platesTxt(t,b))}</b></p>`+(r&&r.out.length?`<div class="pls" aria-hidden="true">${r.out.map(p=>`<span class="pl" style="background:${PCOL[p][0]};color:${PCOL[p][1]};height:${PCOL[p][2]}px">${fN(p)}</span>`).join("")}</div>`:"")};
   T.oninput=calc;B.oninput=calc;calc()})}
 /* Aufwärmen */
-function warmSets(W,bar,bw){const out=[];if(bw){if(W>=5){out.push({w:0,r:5,t:"nur Körpergewicht"});out.push({w:r25(W*.5),r:3,t:"Zusatzgewicht"})}else out.push({w:r25(Math.min(W,0)-10),r:5,t:"mehr Unterstützung"});return out}
+function warmSets(W,bar,bw,R){const out=[];if(bw){if(W>=5){out.push({w:0,r:5,t:"nur Körpergewicht"});out.push({w:r25(W*.5),r:3,t:"Zusatzgewicht"})}else out.push({w:r25(Math.min(W,0)-10),r:5,t:"mehr Unterstützung"});return out}
  const b=bar||0;if(b&&W>=b*1.5)out.push({w:b,r:10,t:"leere Stange"});
- const sch=W>=100?[[.4,6],[.6,4],[.75,3],[.9,1]]:W>=50?[[.5,5],[.75,3]]:[[.6,5]];let prev=out.length?out[out.length-1].w:0;
+ let sch;if(R!=null&&R>=6){const f=[[.5,.8],[.7,.5],[.85,.25]];sch=(W>=60?f:f.slice(1)).map(([p,q])=>[p,Math.max(2,Math.min(10,Math.round(R*q)))])}
+ else sch=W>=100?[[.4,6],[.6,4],[.75,3],[.9,1]]:W>=50?[[.5,5],[.75,3]]:[[.6,5]];
+ let prev=out.length?out[out.length-1].w:0;
  sch.forEach(([p,r])=>{let w=Math.max(b,r25(W*p));if(w>prev&&w<W-2){out.push({w,r,t:Math.round(p*100)+" %"});prev=w}});return out}
 function warmPanel(C,sd){const e=C.e,it=LIBM.get(e.n),W=C.tgt;
  if(W==null){panel("Aufwärmen · "+e.n,`<p>Für die Findung gibt es noch kein Zielgewicht. Beginne leicht (bei Stangenübungen die leere Stange) und steigere in 3–4 Schritten. Der letzte Aufwärmsatz hat 1–3 Wiederholungen. Danach folgt der Testsatz.</p><p class="mut">Allgemeiner Vorschlag, keine individuelle Trainingsberatung.</p>`);return}
- const ws=warmSets(W,(J("bars","{}")[e.n]??(it&&it[8]))||null,e.bw);
- panel("Aufwärmen · "+e.n,`<p>Arbeitsgewicht: <b>${fN(W)} kg</b>. Vorschlag zum Abhaken:</p><div id="wu">${ws.map((x,i)=>{const k="wu_"+C.ei+"_"+i,on=!!state[k];return `<button type="button" class="srow${on?" done":""}" data-k="${k}" aria-pressed="${on}"><span class="no">${i+1}</span><span>${fN(x.w)} kg × ${x.r}</span><span class="sr">${esc(x.t)}</span><span class="sk">${on?"✓":""}</span></button>`}).join("")||"<p>Bei diesem Gewicht reichen lockere Einstiegssätze.</p>"}</div><p class="mut">Pausen zwischen den Aufwärmsätzen kurz halten. Prozentwerte beziehen sich auf das Arbeitsgewicht. Das ist ein allgemeiner Vorschlag, keine individuelle Trainingsberatung.</p>`,S=>{
+ const ws=warmSets(W,(J("bars","{}")[e.n]??(it&&it[8]))||null,e.bw,C.P.reps);
+ panel("Aufwärmen · "+e.n,`<p>Arbeitsgewicht: <b>${fN(W)} kg</b>. Vorschlag zum Abhaken:</p><div id="wu">${ws.map((x,i)=>{const k="wu_"+C.ei+"_"+i,on=!!state[k];return `<button type="button" class="srow${on?" done":""}" data-k="${k}" aria-pressed="${on}"><span class="no">${i+1}</span><span>${fN(x.w)} kg × ${x.r}</span><span class="sr">${esc(x.t)}</span><span class="sk">${on?"✓":""}</span></button>`}).join("")||"<p>Bei diesem Gewicht reichen lockere Einstiegssätze.</p>"}</div><p class="mut">Pausen zwischen den Aufwärmsätzen kurz halten. Prozentwerte beziehen sich auf das Arbeitsgewicht, die Wiederholungen orientieren sich an deinen Arbeitssätzen. Das ist ein allgemeiner Vorschlag, keine individuelle Trainingsberatung.</p>`,S=>{
   S.querySelectorAll("#wu button").forEach(b=>b.onclick=()=>{const k=b.dataset.k;state[k]=!state[k];save();const on=!!state[k];b.classList.toggle("done",on);b.setAttribute("aria-pressed",on);b.querySelector(".sk").textContent=on?"✓":"";haptic("selection",b)})})}
 /* Verlauf und Prognose */
 const dnum=d=>Date.parse(d+"T12:00:00Z")/864e5,fd=d=>d.slice(8,10)+"."+d.slice(5,7)+".";
